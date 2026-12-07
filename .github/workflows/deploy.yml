@@ -28,7 +28,7 @@ jobs:
         run: npm run build
         working-directory: frontend
         env:
-          VITE_API_URL: https://gurukela-api.sourcecode.lk/api
+          VITE_API_URL: https://getclass.lk/api
 
       - name: Deploy frontend via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

@@ -65,6 +65,9 @@ if (!env.isProd) app.use(morgan('dev'))
 app.get('/api/health', (req, res) => res.json({ ok: true, env: env.nodeEnv, time: new Date().toISOString() }))
 
 // Uploaded files (ad images, etc.) served statically.
+// /api/uploads is the primary path (the app is mounted at <domain>/api in
+// production); /uploads is kept for old links.
+app.use('/api/uploads', express.static(UPLOADS_ROOT))
 app.use('/uploads', express.static(UPLOADS_ROOT))
 
 app.use('/api/auth', authRoutes)

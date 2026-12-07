@@ -124,6 +124,9 @@ export function videoUpload(subdir, { maxBytes = 100 * 1024 * 1024 } = {}) {
   })
 }
 
-/** Absolute public URL for a stored file, e.g. https://api.host/uploads/ads/x.jpg */
+/**
+ * Absolute public URL for a stored file, e.g. https://getclass.lk/api/uploads/ads/x.jpg
+ * Served under /api so it is reachable when the app is mounted at <domain>/api.
+ */
 export const fileUrl = (req, subdir, filename) =>
-  `${req.protocol}://${req.get('host')}/uploads/${subdir}/${filename}`
+  `${req.protocol}://${req.get('host')}/api/uploads/${subdir}/${filename}`
