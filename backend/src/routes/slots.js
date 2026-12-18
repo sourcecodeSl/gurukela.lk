@@ -3,6 +3,7 @@ import { query, queryOne } from '../config/db.js'
 import { uid } from '../utils/ids.js'
 import { asyncH, notFound, forbidden, badRequest } from '../utils/http.js'
 import { requireFields } from '../utils/validate.js'
+import { parseSplit } from '../utils/split.js'
 import { mapSlot } from '../utils/mappers.js'
 import { authenticate, optionalAuth, requireRole, requireVerifiedInstructor } from '../middleware/auth.js'
 import { notifyStudentAccepted } from '../services/notifications.js'
@@ -84,11 +85,15 @@ router.post(
       if (!student) throw badRequest('Student not found for private slot')
       visibleToId = student.id
     }
+    const split = parseSplit(price, req.body)
     const id = uid('slt')
     await query(
-      `INSERT INTO slots (id, instructor_id, date, start, end, status, price, meet_link, visible_to)
-       VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?)`,
-      [id, req.user.profileId, date, start, end, price ?? 0, meetLink || null, visibleToId]
+      `INSERT INTO slots (id, instructor_id, date, start, end, status, price,
+         teacher_amount, ad_amount, commission1_amount, commission2_amount, meet_link, visible_to)
+       VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?)`,
+      [id, req.user.profileId, date, start, end, price ?? 0,
+        split.teacherAmount, split.adAmount, split.commission1Amount, split.commission2Amount,
+        meetLink || null, visibleToId]
     )
     // A private slot is created only after the instructor has already agreed the
     // time with that one student (typically over the phone), so the usual

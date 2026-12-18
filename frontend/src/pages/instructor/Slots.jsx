@@ -386,6 +386,10 @@ function AddSlotsModal({ open, onClose, onSubmit, defaultPrice, students = [] })
   const [length, setLength] = useState(60)
   const [custom, setCustom] = useState(false)
   const [price, setPrice] = useState(defaultPrice)
+  const [split, setSplit] = useState({ teacherAmount: '', adAmount: '', commission1Amount: '', commission2Amount: '' })
+  const setS = (k) => (e) => setSplit({ ...split, [k]: e.target.value })
+  const splitSum = Object.values(split).reduce((a, v) => a + (Number(v) || 0), 0)
+  const splitOk = splitSum === (Number(price) || 0)
   // '' = public (anyone can request); a student id = private to that one student.
   const [visibleTo, setVisibleTo] = useState('')
   const [visibleToName, setVisibleToName] = useState('')
@@ -439,7 +443,7 @@ function AddSlotsModal({ open, onClose, onSubmit, defaultPrice, students = [] })
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button
             className="btn btn-primary"
-            disabled={totalSlots === 0}
+            disabled={totalSlots === 0 || !splitOk}
             onClick={() =>
               onSubmit(
                 dates.flatMap((d) =>
@@ -448,6 +452,10 @@ function AddSlotsModal({ open, onClose, onSubmit, defaultPrice, students = [] })
                     start: p.start,
                     end: p.end,
                     price: Number(price),
+                    teacherAmount: Number(split.teacherAmount) || 0,
+                    adAmount: Number(split.adAmount) || 0,
+                    commission1Amount: Number(split.commission1Amount) || 0,
+                    commission2Amount: Number(split.commission2Amount) || 0,
                     visibleTo: visibleTo || null,
                   }))
                 )
@@ -533,6 +541,28 @@ function AddSlotsModal({ open, onClose, onSubmit, defaultPrice, students = [] })
         <Field label="Price per session (Rs.)">
           <input className="input" type="number" min="0" step="100" value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
+
+        <div className="col" style={{ gap: 8 }}>
+          <div className="row" style={{ gap: 12 }}>
+            <Field label="Teacher amount (Rs.)">
+              <input className="input" type="number" min="0" value={split.teacherAmount} onChange={setS('teacherAmount')} />
+            </Field>
+            <Field label="Advertising amount (Rs.)">
+              <input className="input" type="number" min="0" value={split.adAmount} onChange={setS('adAmount')} />
+            </Field>
+          </div>
+          <div className="row" style={{ gap: 12 }}>
+            <Field label="Commission 1 (Rs.)">
+              <input className="input" type="number" min="0" value={split.commission1Amount} onChange={setS('commission1Amount')} />
+            </Field>
+            <Field label="Commission 2 (Rs.)">
+              <input className="input" type="number" min="0" value={split.commission2Amount} onChange={setS('commission2Amount')} />
+            </Field>
+          </div>
+          <div className="tiny faint">
+            Total {splitSum} / {Number(price) || 0} — must equal the class amount exactly.
+          </div>
+        </div>
 
         <Field
           label="Who can see this?"

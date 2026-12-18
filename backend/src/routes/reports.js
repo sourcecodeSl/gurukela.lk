@@ -116,6 +116,40 @@ router.get(
   })
 )
 
+/**
+ * Class amount split report: for classes scheduled in ?from=&to= (dates), the
+ * total class amount and how it divides into teacher / advertising /
+ * commission 1 / commission 2. Covers 1-on-1 slots (by date) and group classes
+ * (by start date), with a per-type breakdown.
+ */
+router.get(
+  '/class-split',
+  asyncH(async (req, res) => {
+    const { from, to } = req.query
+    const build = (col) => {
+      const w = []
+      const p = []
+      if (from) { w.push(`${col} >= ?`); p.push(from) }
+      if (to) { w.push(`${col} < ? + INTERVAL 1 DAY`); p.push(to) }
+      return { where: w.length ? 'WHERE ' + w.join(' AND ') : '', params: p }
+    }
+    const agg = `COUNT(*) AS classes,
+              COALESCE(SUM(price),0) AS classAmount,
+              COALESCE(SUM(teacher_amount),0) AS teacherAmount,
+              COALESCE(SUM(ad_amount),0) AS adAmount,
+              COALESCE(SUM(commission1_amount),0) AS commission1Amount,
+              COALESCE(SUM(commission2_amount),0) AS commission2Amount`
+    const s = build('date')
+    const g = build('starts_at')
+    const slots = await queryOne(`SELECT ${agg} FROM slots ${s.where}`, s.params)
+    const groups = await queryOne(`SELECT ${agg} FROM group_classes ${g.where}`, g.params)
+    const totals = {}
+    for (const k of Object.keys(slots)) totals[k] = Number(slots[k]) + Number(groups[k])
+    totals.commissionAmount = totals.commission1Amount + totals.commission2Amount
+    res.json({ from: from || null, to: to || null, totals, byType: { slot: slots, group: groups } })
+  })
+)
+
 /* ------------------------- payouts to teachers ------------------------- */
 router.get(
   '/payouts',

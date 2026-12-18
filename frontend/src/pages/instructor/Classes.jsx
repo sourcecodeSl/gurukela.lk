@@ -5,7 +5,7 @@ import { Plus, Users, Trash, Clock, Calendar, Edit, Book, Eye, EyeOff } from '..
 import LiveSessionControl from '../../components/LiveSessionControl.jsx'
 import MaterialManager from './MaterialManager.jsx'
 
-const blank = { title: '', description: '', subjectId: '', lessonIds: [], schedule: '', weeks: 8, seats: 30, price: 10000, level: 'A/L', startsAt: '', meetLink: '', youtubeUrl: '', published: true }
+const blank = { title: '', description: '', subjectId: '', lessonIds: [], schedule: '', weeks: 8, seats: 30, price: 10000, teacherAmount: '', adAmount: '', commission1Amount: '', commission2Amount: '', level: 'A/L', startsAt: '', meetLink: '', youtubeUrl: '', published: true }
 
 export default function Classes() {
   const app = useApp()
@@ -167,6 +167,8 @@ function ClassModal({ value, subjects, modules, onClose, onSubmit }) {
     startsAt: value.startsAt ? String(value.startsAt).slice(0, 10) : '',
   })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const splitSum = ['teacherAmount', 'adAmount', 'commission1Amount', 'commission2Amount'].reduce((a, k) => a + (Number(f[k]) || 0), 0)
+  const splitOk = splitSum === (Number(f.price) || 0)
 
   // Lessons the instructor can attach: the modules under the chosen subject.
   const lessonsForSubject = modules.filter((m) => m.subjectId === f.subjectId)
@@ -196,10 +198,14 @@ function ClassModal({ value, subjects, modules, onClose, onSubmit }) {
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button
             className="btn btn-primary"
-            disabled={!valid}
+            disabled={!valid || !splitOk}
             onClick={() =>
               onSubmit({
                 ...f,
+                teacherAmount: Number(f.teacherAmount) || 0,
+                adAmount: Number(f.adAmount) || 0,
+                commission1Amount: Number(f.commission1Amount) || 0,
+                commission2Amount: Number(f.commission2Amount) || 0,
                 weeks: Number(f.weeks),
                 seats: Number(f.seats),
                 price: Number(f.price),
@@ -301,6 +307,28 @@ function ClassModal({ value, subjects, modules, onClose, onSubmit }) {
               ))}
             </select>
           </Field>
+        </div>
+
+        <div className="col" style={{ gap: 8 }}>
+          <div className="row" style={{ gap: 12 }}>
+            <Field label="Teacher amount (Rs.)">
+              <input className="input" type="number" min="0" value={f.teacherAmount} onChange={set('teacherAmount')} />
+            </Field>
+            <Field label="Advertising amount (Rs.)">
+              <input className="input" type="number" min="0" value={f.adAmount} onChange={set('adAmount')} />
+            </Field>
+          </div>
+          <div className="row" style={{ gap: 12 }}>
+            <Field label="Commission 1 (Rs.)">
+              <input className="input" type="number" min="0" value={f.commission1Amount} onChange={set('commission1Amount')} />
+            </Field>
+            <Field label="Commission 2 (Rs.)">
+              <input className="input" type="number" min="0" value={f.commission2Amount} onChange={set('commission2Amount')} />
+            </Field>
+          </div>
+          <div className="tiny faint">
+            Total {splitSum} / {Number(f.price) || 0} — must equal the class amount exactly.
+          </div>
         </div>
 
         <Field

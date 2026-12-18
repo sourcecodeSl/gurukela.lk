@@ -3,6 +3,7 @@ import { query, queryOne, tx } from '../config/db.js'
 import { uid } from '../utils/ids.js'
 import { asyncH, notFound, forbidden, badRequest, conflict } from '../utils/http.js'
 import { requireFields } from '../utils/validate.js'
+import { parseSplit } from '../utils/split.js'
 import { mapGroup } from '../utils/mappers.js'
 import { authenticate, requireRole, requireVerifiedInstructor, optionalAuth } from '../middleware/auth.js'
 import { recordPayment } from '../repositories/payments.js'
@@ -89,11 +90,12 @@ router.post(
   asyncH(async (req, res) => {
     const b = req.body
     requireFields(b, ['title'])
+    const split = parseSplit(b.price, b)
     const id = uid('grp')
     await query(
       `INSERT INTO group_classes
-        (id, instructor_id, subject_id, module_id, title, description, schedule, weeks, starts_at, seats, enrolled, price, level, meet_link, youtube_url, published)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
+        (id, instructor_id, subject_id, module_id, title, description, schedule, weeks, starts_at, seats, enrolled, price, teacher_amount, ad_amount, commission1_amount, commission2_amount, level, meet_link, youtube_url, published)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         req.user.profileId,
@@ -106,6 +108,10 @@ router.post(
         b.startsAt || null,
         b.seats ?? 0,
         b.price ?? 0,
+        split.teacherAmount,
+        split.adAmount,
+        split.commission1Amount,
+        split.commission2Amount,
         b.level || null,
         b.meetLink || null,
         b.youtubeUrl || null,
@@ -131,9 +137,18 @@ router.put(
   asyncH(async (req, res) => {
     const g = await assertOwner(req)
     const b = { ...g, ...req.body }
+    // Re-validate the split against the (possibly new) price. Parts not sent
+    // fall back to the stored values.
+    const split = parseSplit(b.price, {
+      teacherAmount: req.body.teacherAmount ?? g.teacher_amount,
+      adAmount: req.body.adAmount ?? g.ad_amount,
+      commission1Amount: req.body.commission1Amount ?? g.commission1_amount,
+      commission2Amount: req.body.commission2Amount ?? g.commission2_amount,
+    })
     await query(
       `UPDATE group_classes SET subject_id = ?, module_id = ?, title = ?, description = ?, schedule = ?, weeks = ?,
-        starts_at = ?, seats = ?, price = ?, level = ?, meet_link = ?, youtube_url = ?, published = ? WHERE id = ?`,
+        starts_at = ?, seats = ?, price = ?, teacher_amount = ?, ad_amount = ?,
+        commission1_amount = ?, commission2_amount = ?, level = ?, meet_link = ?, youtube_url = ?, published = ? WHERE id = ?`,
       [
         b.subjectId ?? g.subject_id,
         b.moduleId ?? g.module_id,
@@ -144,6 +159,10 @@ router.put(
         b.startsAt ?? g.starts_at,
         b.seats,
         b.price,
+        split.teacherAmount,
+        split.adAmount,
+        split.commission1Amount,
+        split.commission2Amount,
         b.level,
         b.meetLink !== undefined ? (b.meetLink || null) : g.meet_link,
         req.body.youtubeUrl !== undefined ? (req.body.youtubeUrl || null) : g.youtube_url,

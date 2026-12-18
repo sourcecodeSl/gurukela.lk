@@ -265,6 +265,12 @@ CREATE TABLE slots (
   status        ENUM('open','booked') NOT NULL DEFAULT 'open',
   booked_by     VARCHAR(40),
   price         INT NOT NULL DEFAULT 0,
+  -- Internal revenue split of `price` (never exposed to the front end). The four
+  -- parts must add up to exactly `price`; enforced in utils/split.js.
+  teacher_amount     INT NOT NULL DEFAULT 0,
+  ad_amount          INT NOT NULL DEFAULT 0,
+  commission1_amount INT NOT NULL DEFAULT 0,
+  commission2_amount INT NOT NULL DEFAULT 0,
   meet_link     VARCHAR(500),
   -- In-site Zoom meeting (Meeting SDK embed); passcode is never sent to lists.
   zoom_meeting_id VARCHAR(30) DEFAULT NULL,
@@ -336,6 +342,12 @@ CREATE TABLE group_classes (
   seats         INT NOT NULL DEFAULT 0,
   enrolled      INT NOT NULL DEFAULT 0,
   price         INT NOT NULL DEFAULT 0,
+  -- Internal revenue split of `price` (never exposed to the front end). The four
+  -- parts must add up to exactly `price`; enforced in utils/split.js.
+  teacher_amount     INT NOT NULL DEFAULT 0,
+  ad_amount          INT NOT NULL DEFAULT 0,
+  commission1_amount INT NOT NULL DEFAULT 0,
+  commission2_amount INT NOT NULL DEFAULT 0,
   level         VARCHAR(40),
   meet_link     VARCHAR(500),
   -- Visibility: 0 = hidden draft (only the owning instructor sees it), 1 = public
